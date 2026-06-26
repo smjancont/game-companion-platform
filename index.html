@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>游戏陪玩接单系统</title>
+  <style>
+    :root {
+      --primary: #6C5CE7;
+      --primary-light: #F0EEFF;
+      --success: #00B894;
+      --warning: #FDCB6E;
+      --danger: #E17055;
+      --bg: #F8F9FA;
+      --card: #FFFFFF;
+      --text: #2D3436;
+      --text-secondary: #636E72;
+      --border: #DFE6E9;
+      --gold: #F9CA24;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      -webkit-tap-highlight-color: transparent;
+      max-width: 500px;
+      margin: 0 auto;
+      min-height: 100vh;
+    }
+
+    /* Header */
+    .header {
+      background: linear-gradient(135deg, #6C5CE7, #A29BFE);
+      color: white;
+      padding: 14px 16px;
+      text-align: center;
+      font-weight: 700;
+      font-size: 16px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .header .subtitle { font-size: 11px; opacity: 0.8; font-weight: 400; }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      background: var(--card);
+      position: sticky;
+      top: 56px;
+      z-index: 99;
+      border-bottom: 1px solid var(--border);
+    }
+    .tab {
+      flex: 1;
+      padding: 10px 4px;
+      text-align: center;
+      font-size: 12px;
+      cursor: pointer;
+      border: none;
+      background: none;
+      font-family: inherit;
+      color: var(--text-secondary);
+      border-bottom: 2px solid transparent;
+      transition: all 0.15s;
+    }
+    .tab.active { color: var(--primary); border-bottom-color: var(--primary); font-weight: 600; }
+    .tab .badge {
+      background: var(--danger);
+      color: white;
+      font-size: 10px;
+      padding: 1px 6px;
+      border-radius: 8px;
+      margin-left: 2px;
+    }
+
+    /* Page content */
+    .page { display: none; padding: 14px 12px 80px; }
+    .page.active { display: block; }
+
+    /* Cards */
+    .card {
+      background: var(--card);
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 10px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+      border: 1px solid var(--border);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .card-title { font-size: 14px; font-weight: 700; }
+
+    /* Forms */
+    .form-group { margin-bottom: 10px; }
+    .form-label { font-size: 12px; color: var(--text-secondary); margin-bottom: 4px; display: block; font-weight: 600; }
+    .form-input, .form-select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 14px;
+      font-family: inherit;
+      outline: none;
+    }
+    .form-input:focus, .form-select:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(108,92,231,0.1);
+    }
+
+    /* Buttons */
+    .btn {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.15s;
+    }
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-primary:active { opacity: 0.85; }
+    .btn-success { background: var(--success); color: white; }
+    .btn-warning { background: var(--warning); color: var(--text); }
+    .btn-sm {
+      padding: 6px 12px;
+      font-size: 12px;
+      border-radius: 6px;
+      width: auto;
+    }
+    .btn-outline {
+      background: white;
+      border: 1px solid var(--primary);
+      color: var(--primary);
+    }
+
+    /* Order list */
+    .order-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+    }
+    .order-item:last-child { border-bottom: none; }
+    .order-game-icon {
+      width: 38px; height: 38px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      flex-shrink: 0;
+    }
+    .order-info { flex: 1; min-width: 0; }
+    .order-meta { font-size: 11px; color: var(--text-secondary); }
+    .order-price { font-weight: 700; font-size: 14px; white-space: nowrap; }
+
+    .status-tag {
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 10px;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+    .status-pending { background: #FFF3CD; color: #856404; }
+    .status-active { background: #D4EDDA; color: #155724; }
+    .status-done { background: #E2E3E5; color: #383D41; }
+    .status-cancel { background: #F8D7DA; color: #721C24; }
+
+    /* Stats */
+    .stats-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+    .stat-item {
+      background: var(--card);
+      border-radius: 8px;
+      padding: 12px 8px;
+      text-align: center;
+      border: 1px solid var(--border);
+    }
+    .stat-value { font-size: 20px; font-weight: 800; }
+    .stat-label { font-size: 11px; color: var(--text-secondary); margin-top: 2px; }
+
+    /* Companion card */
+    .companion-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 6px;
+    }
+    .comp-avatar {
+      width: 40px; height: 40px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+    .comp-info { flex: 1; min-width: 0; }
+    .comp-name { font-weight: 600; font-size: 13px; }
+    .comp-games { font-size: 11px; color: var(--text-secondary); }
+    .comp-rating { color: var(--gold); font-size: 12px; }
+
+    /* Game grid */
+    .game-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .game-option {
+      padding: 12px;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.15s;
+      background: white;
+      font-family: inherit;
+    }
+    .game-option.selected { border-color: var(--primary); background: var(--primary-light); }
+    .game-option .game-icon { font-size: 28px; display: block; margin-bottom: 4px; }
+    .game-option .game-name { font-size: 13px; font-weight: 600; }
+
+    .price-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
+    .price-item {
+      padding: 8px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      text-align: center;
+      cursor: pointer;
+      font-size: 12px;
+      background: white;
+      font-family: inherit;
+    }
+    .price-item.selected { border-color: var(--primary); background: var(--primary-light); font-weight: 600; }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #2D3436;
+      color: white;
+      padding: 10px 20px;
+      border-radius: 20px;
+      font-size: 13px;
+      z-index: 9999;
+      animation: slideIn 0.3s ease;
+    }
+    @keyframes slideIn { from { opacity: 0; transform: translateX(-50%) translateY(-8px); } to { opacity: 1; transform: translateX(-50%) translateY(0); } }
+
+    .text-center { text-align: center; }
+    .text-muted { color: var(--text-secondary); font-size: 12px; }
+    .mt-8 { margin-top: 8px; }
+    .mb-8 { margin-bottom: 8px; }
+    .gap-8 { display: flex; gap: 8px; }
+
+    /* Modal */
+    .modal-overlay {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.4);
+      z-index: 999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal {
+      background: white;
+      border-radius: 14px;
+      padding: 20px;
+      width: 90%;
+      max-width: 400px;
+      max-height: 75vh;
+      overflow-y: auto;
+    }
+    .modal-title { font-size: 16px; font-weight: 700; margin-bottom: 14px; }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <div class="header">
+    🎮 陪玩接单管理系统
+    <div class="subtitle" id="headerSub">加载中...</div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('order')">📝 下单</button>
+    <button class="tab" onclick="switchTab('pending')">📋 待派单 <span class="badge" id="pendingBadge">0</span></button>
+    <button class="tab" onclick="switchTab('companions')">👥 陪玩师</button>
+    <button class="tab" onclick="switchTab('dashboard')">📊 收益</button>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast" style="display:none;"></div>
+
+  <!-- ====== 下单页 ====== -->
+  <div class="page active" id="page-order">
+    <div class="card">
+      <div class="card-title mb-8">🎯 客户下单</div>
+
+      <div class="form-group">
+        <label class="form-label">客户称呼</label>
+        <input class="form-input" id="custName" placeholder="客户微信昵称或名字">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">选择游戏</label>
+        <div class="game-grid" id="gameGrid"></div>
+      </div>
+
+      <div class="form-group" id="serviceGroup" style="display:none;">
+        <label class="form-label">服务类型 & 价格</label>
+        <div class="price-grid" id="priceGrid"></div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">备注（段位/要求/时间）</label>
+        <input class="form-input" id="custNote" placeholder="如：星耀段位，今晚8点，男陪玩">
+      </div>
+
+      <button class="btn btn-primary" onclick="submitOrder()">💰 提交订单</button>
+    </div>
+
+    <!-- 今日订单 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">📋 今日订单</span>
+        <span class="text-muted" id="todayCount">0单</span>
+      </div>
+      <div id="todayOrders"></div>
+      <div class="text-center text-muted mt-8" id="todayEmpty">暂无订单</div>
+    </div>
+  </div>
+
+  <!-- ====== 待派单页 ====== -->
+  <div class="page" id="page-pending">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">⏳ 待派单</span>
+        <button class="btn btn-sm btn-outline" onclick="dispatchMode()">🔔 一键派单</button>
+      </div>
+      <div id="pendingOrders"></div>
+      <div class="text-center text-muted mt-8" id="pendingEmpty">所有订单已处理 ✅</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title mb-8">🔄 进行中</div>
+      <div id="activeOrders"></div>
+      <div class="text-center text-muted mt-8" id="activeEmpty">无进行中的订单</div>
+    </div>
+  </div>
+
+  <!-- ====== 陪玩师管理页 ====== -->
+  <div class="page" id="page-companions">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">👥 陪玩师列表</span>
+        <button class="btn btn-sm btn-primary" onclick="showAddCompanionModal()">➕ 添加</button>
+      </div>
+      <div id="companionList"></div>
+      <div class="text-center text-muted mt-8" id="compEmpty">还没有陪玩师，点击上方添加</div>
+    </div>
+  </div>
+
+  <!-- ====== 收益仪表盘 ====== -->
+  <div class="page" id="page-dashboard">
+    <div class="stats-row">
+      <div class="stat-item">
+        <div class="stat-value" style="color:var(--success);" id="statToday">¥0</div>
+        <div class="stat-label">今日收入</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-value" style="color:var(--primary);" id="statMonth">¥0</div>
+        <div class="stat-label">本月收入</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-value" id="statTotal">¥0</div>
+        <div class="stat-label">总收入</div>
+      </div>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-item">
+        <div class="stat-value" id="statOrders">0</div>
+        <div class="stat-label">今日订单</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-value" id="statComps">0</div>
+        <div class="stat-label">陪玩师</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-value" id="statAvg">¥0</div>
+        <div class="stat-label">均单收入</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">📊 最近订单</span>
+        <button class="btn btn-sm btn-outline" onclick="resetAll()">🔄 重置数据</button>
+      </div>
+      <div id="recentOrders"></div>
+      <div class="text-center text-muted mt-8" id="recentEmpty">还没有订单</div>
+    </div>
+  </div>
+
+  <script>
+    // ====== 数据配置 ======
+    const GAMES = [
+      { id: 'wzry', name: '王者荣耀', icon: '👑', color: '#FFF3CD' },
+      { id: 'lol', name: '英雄联盟', icon: '⚔️', color: '#D4EDFF' },
+      { id: 'ys', name: '原神', icon: '✨', color: '#E8F8F5' },
+      { id: 'yjwj', name: '永劫无间', icon: '🗡️', color: '#FDEBD0' },
+      { id: 'hpjy', name: '和平精英', icon: '🔫', color: '#FCE4EC' },
+      { id: 'other', name: '其他游戏', icon: '🎮', color: '#F5F5F5' },
+    ];
+
+    const SERVICES = {
+      wzry: [
+        { id: 'rank_low', name: '排位·低段', price: 20, compPrice: 14 },
+        { id: 'rank_high', name: '排位·高段', price: 45, compPrice: 30 },
+        { id: 'fun', name: '娱乐陪玩', price: 30, compPrice: 21 },
+        { id: 'coach', name: '技术教学', price: 50, compPrice: 35 },
+      ],
+      lol: [
+        { id: 'rank_low', name: '排位·低段', price: 25, compPrice: 17 },
+        { id: 'rank_high', name: '排位·高段', price: 60, compPrice: 42 },
+        { id: 'fun', name: '娱乐陪玩', price: 35, compPrice: 24 },
+        { id: 'coach', name: '技术教学', price: 55, compPrice: 38 },
+      ],
+      ys: [
+        { id: 'explore', name: '陪探索', price: 40, compPrice: 28 },
+        { id: 'boss', name: '帮打Boss', price: 30, compPrice: 21 },
+        { id: 'abyss', name: '深渊通关', price: 50, compPrice: 35 },
+        { id: 'daily', name: '日常代练', price: 25, compPrice: 17 },
+      ],
+      yjwj: [
+        { id: 'rank', name: '排位上分', price: 35, compPrice: 24 },
+        { id: 'fun', name: '娱乐陪玩', price: 30, compPrice: 21 },
+        { id: 'coach', name: '技术教学', price: 45, compPrice: 31 },
+      ],
+      hpjy: [
+        { id: 'rank', name: '排位上分', price: 30, compPrice: 20 },
+        { id: 'fun', name: '娱乐陪玩', price: 25, compPrice: 17 },
+        { id: 'coach', name: '技术教学', price: 40, compPrice: 28 },
+      ],
+      other: [
+        { id: 'custom', name: '自定义', price: 30, compPrice: 20 },
+      ],
+    };
+
+    // ====== 数据存储 ======
+    const STORE = 'companion_data';
+
+    function load() {
+      const raw = localStorage.getItem(STORE);
+      if (raw) return JSON.parse(raw);
+      return {
+        orders: [],
+        companions: [
+          { id: 1, name: '小王', games: ['wzry', 'lol'], rating: 4.8, totalOrders: 156, earnings: 31200, phone: '138****1234', status: 'online' },
+          { id: 2, name: '小美', games: ['wzry', 'ys'], rating: 4.9, totalOrders: 203, earnings: 45600, phone: '139****5678', status: 'online' },
+          { id: 3, name: '阿强', games: ['lol', 'yjwj'], rating: 4.7, totalOrders: 98, earnings: 18200, phone: '136****9012', status: 'busy' },
+        ],
+        nextId: 100,
+      };
+    }
+
+    function save(data) {
+      localStorage.setItem(STORE, JSON.stringify(data));
+    }
+
+    let DATA = load();
+    let selectedGame = null;
+    let selectedService = null;
+
+    // ====== Tab 切换 ======
+    function switchTab(tab) {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      document.querySelector(`.tab:nth-child(${['order','pending','companions','dashboard'].indexOf(tab)+1})`)?.classList.add('active');
+      document.getElementById(`page-${tab}`)?.classList.add('active');
+      if (tab === 'order') renderOrderPage();
+      if (tab === 'pending') renderPendingPage();
+      if (tab === 'companions') renderCompanionsPage();
+      if (tab === 'dashboard') renderDashboard();
+    }
+
+    // ====== 下单页 ======
+    function renderOrderPage() {
+      // 游戏选择按钮
+      document.getElementById('gameGrid').innerHTML = GAMES.map(g => `
+        <button class="game-option ${selectedGame === g.id ? 'selected' : ''}" onclick="selectGame('${g.id}')">
+          <span class="game-icon">${g.icon}</span>
+          <span class="game-name">${g.name}</span>
+        </button>
+      `).join('');
+
+      // 价格选择
+      if (selectedGame && SERVICES[selectedGame]) {
+        document.getElementById('serviceGroup').style.display = 'block';
+        document.getElementById('priceGrid').innerHTML = SERVICES[selectedGame].map(s => `
+          <button class="price-item ${selectedService === s.id ? 'selected' : ''}" onclick="selectService('${s.id}')">
+            <div>${s.name}</div>
+            <div style="color:var(--primary);font-weight:700;">¥${s.price}/把</div>
+            <div style="font-size:10px;color:var(--text-secondary);">陪玩得¥${s.compPrice}</div>
+          </button>
+        `).join('');
+      } else {
+        document.getElementById('serviceGroup').style.display = 'none';
+      }
+
+      // 今日订单
+      const today = new Date().toISOString().split('T')[0];
+      const todayOrders = DATA.orders.filter(o => o.date === today);
+      document.getElementById('todayCount').textContent = todayOrders.length + '单';
+      document.getElementById('todayOrders').innerHTML = todayOrders.slice().reverse().map(o => renderOrderItem(o)).join('');
+      document.getElementById('todayEmpty').style.display = todayOrders.length ? 'none' : 'block';
+
+      updateHeader();
+    }
+
+    function selectGame(gameId) {
+      selectedGame = gameId;
+      selectedService = null;
+      renderOrderPage();
+    }
+
+    function selectService(serviceId) {
+      selectedService = serviceId;
+      renderOrderPage();
+    }
+
+    function submitOrder() {
+      const name = document.getElementById('custName').value.trim();
+      const note = document.getElementById('custNote').value.trim();
+
+      if (!name) return showToast('⚠️ 请填写客户称呼');
+      if (!selectedGame) return showToast('⚠️ 请选择游戏');
+      if (!selectedService) return showToast('⚠️ 请选择服务类型');
+
+      const game = GAMES.find(g => g.id === selectedGame);
+      const svc = SERVICES[selectedGame].find(s => s.id === selectedService);
+
+      const order = {
+        id: DATA.nextId++,
+        customerName: name,
+        gameId: selectedGame,
+        gameName: game.name,
+        gameIcon: game.icon,
+        serviceId: selectedService,
+        serviceName: svc.name,
+        price: svc.price,
+        compPrice: svc.compPrice,
+        yourCut: svc.price - svc.compPrice,
+        note: note,
+        status: 'pending', // pending → active → done / cancel
+        companionId: null,
+        companionName: null,
+        date: new Date().toISOString().split('T')[0],
+        time: new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }),
+        createdAt: Date.now(),
+      };
+
+      DATA.orders.unshift(order);
+      save(DATA);
+
+      document.getElementById('custName').value = '';
+      document.getElementById('custNote').value = '';
+      selectedGame = null;
+      selectedService = null;
+
+      showToast('✅ 下单成功！待派单');
+      renderOrderPage();
+      updateBadges();
+    }
+
+    function renderOrderItem(o) {
+      const colorMap = { pending: '#FFF3CD', active: '#D4EDDA', done: '#E2E3E5', cancel: '#F8D7DA' };
+      const bg = colorMap[o.status] || '#FFF3CD';
+      return `
+        <div class="order-item" style="background:${bg};border-radius:6px;margin-bottom:4px;">
+          <div class="order-game-icon" style="background:${GAMES.find(g=>g.id===o.gameId)?.color||'#F5F5F5'}">${o.gameIcon}</div>
+          <div class="order-info">
+            <div><b>${o.customerName}</b> · ${o.serviceName}</div>
+            <div class="order-meta">${o.time} ${o.companionName ? '👤'+o.companionName : ''} ${o.note ? '💬'+o.note : ''}</div>
+          </div>
+          <span class="status-tag status-${o.status}">${statusText(o.status)}</span>
+          <div class="order-price">¥${o.price}</div>
+          ${o.status === 'done' ? `<div style="font-size:10px;color:var(--success);">赚¥${o.yourCut}</div>` : ''}
+        </div>
+      `;
+    }
+
+    function statusText(s) {
+      return { pending: '待派单', active: '进行中', done: '已完成', cancel: '已取消' }[s] || s;
+    }
+
+    // ====== 派单页 ======
+    function renderPendingPage() {
+      const pending = DATA.orders.filter(o => o.status === 'pending');
+      const active = DATA.orders.filter(o => o.status === 'active');
+
+      document.getElementById('pendingOrders').innerHTML = pending.map(o => `
+        <div class="order-item">
+          <div class="order-game-icon" style="background:${GAMES.find(g=>g.id===o.gameId)?.color||'#F5F5F5'}">${o.gameIcon}</div>
+          <div class="order-info">
+            <div><b>${o.customerName}</b> · ${o.gameName} · ${o.serviceName}</div>
+            <div class="order-meta">¥${o.price} · 你赚¥${o.yourCut} ${o.note ? '· '+o.note : ''}</div>
+          </div>
+          <div class="gap-8">
+            <button class="btn btn-sm btn-primary" onclick="dispatchOrder(${o.id})">📤 派单</button>
+            <button class="btn btn-sm" style="background:#F8D7DA;color:#721C24;" onclick="cancelOrder(${o.id})">✕</button>
+          </div>
+        </div>
+      `).join('');
+
+      document.getElementById('pendingEmpty').style.display = pending.length ? 'none' : 'block';
+
+      document.getElementById('activeOrders').innerHTML = active.map(o => `
+        <div class="order-item">
+          <div class="order-game-icon" style="background:${GAMES.find(g=>g.id===o.gameId)?.color||'#F5F5F5'}">${o.gameIcon}</div>
+          <div class="order-info">
+            <div><b>${o.customerName}</b> · ${o.serviceName}</div>
+            <div class="order-meta">👤 ${o.companionName} · ${o.time}</div>
+          </div>
+          <button class="btn btn-sm btn-success" onclick="completeOrder(${o.id})">✅ 完成</button>
+        </div>
+      `).join('');
+
+      document.getElementById('activeEmpty').style.display = active.length ? 'none' : 'block';
+      updateBadges();
+    }
+
+    function dispatchOrder(orderId) {
+      const order = DATA.orders.find(o => o.id === orderId);
+      if (!order) return;
+
+      // 筛选匹配的陪玩师
+      const matching = DATA.companions.filter(c =>
+        c.games.includes(order.gameId) && c.status === 'online'
+      );
+
+      if (matching.length === 0) {
+        return showToast('⚠️ 没有在线的匹配陪玩师！请先添加陪玩师');
+      }
+
+      // 显示选择弹窗
+      const modal = document.createElement('div');
+      modal.className = 'modal-overlay';
+      modal.innerHTML = `
+        <div class="modal">
+          <div class="modal-title">📤 派单给谁？</div>
+          <div style="font-size:13px;margin-bottom:12px;">
+            ${order.gameIcon} ${order.gameName} · ${order.serviceName} · ¥${order.price}<br>
+            客户：${order.customerName} ${order.note ? '· '+order.note : ''}
+          </div>
+          ${matching.map(c => `
+            <div class="companion-item" onclick="assignOrder(${orderId}, ${c.id})" style="cursor:pointer;">
+              <div class="comp-avatar" style="background:var(--primary-light);">🎮</div>
+              <div class="comp-info">
+                <div class="comp-name">${c.name}</div>
+                <div class="comp-games">${c.games.map(g=>GAMES.find(gg=>gg.id===g)?.name).join(' / ')}</div>
+              </div>
+              <div class="comp-rating">⭐${c.rating}</div>
+            </div>
+          `).join('')}
+          <button class="btn btn-sm" style="width:100%;margin-top:10px;background:#E2E3E5;" onclick="this.closest('.modal-overlay').remove()">取消</button>
+        </div>
+      `;
+      document.body.appendChild(modal);
+      modal.addEventListener('click', e => { if (e.target === modal) modal.remove(); });
+    }
+
+    function assignOrder(orderId, companionId) {
+      const order = DATA.orders.find(o => o.id === orderId);
+      const comp = DATA.companions.find(c => c.id === companionId);
+      if (!order || !comp) return;
+
+      order.status = 'active';
+      order.companionId = comp.id;
+      order.companionName = comp.name;
+      comp.status = 'busy';
+      save(DATA);
+
+      document.querySelector('.modal-overlay')?.remove();
+      showToast(`✅ 已派给 ${comp.name}`);
+      renderPendingPage();
+      renderCompanionsPage();
+      updateBadges();
+      updateHeader();
+    }
+
+    function dispatchMode() {
+      const pending = DATA.orders.filter(o => o.status === 'pending');
+      if (!pending.length) return showToast('没有待派单的订单');
+
+      // 自动按游戏匹配
+      let dispatched = 0;
+      for (const order of pending) {
+        const comp = DATA.companions.find(c =>
+          c.games.includes(order.gameId) && c.status === 'online'
+        );
+        if (comp) {
+          order.status = 'active';
+          order.companionId = comp.id;
+          order.companionName = comp.name;
+          comp.status = 'busy';
+          dispatched++;
+        }
+      }
+      if (dispatched === 0) return showToast('⚠️ 没有可匹配的陪玩师');
+
+      save(DATA);
+      showToast(`✅ 一键派单 ${dispatched} 单`);
+      renderPendingPage();
+      renderCompanionsPage();
+      updateBadges();
+      updateHeader();
+    }
+
+    function completeOrder(orderId) {
+      const order = DATA.orders.find(o => o.id === orderId);
+      if (!order) return;
+
+      order.status = 'done';
+      if (order.companionId) {
+        const comp = DATA.companions.find(c => c.id === order.companionId);
+        if (comp) {
+          comp.status = 'online';
+          comp.totalOrders++;
+          comp.earnings += order.compPrice;
+        }
+      }
+      save(DATA);
+      showToast(`💰 订单完成！你赚 ¥${order.yourCut}`);
+      renderPendingPage();
+      renderCompanionsPage();
+      renderDashboard();
+      updateBadges();
+      updateHeader();
+    }
+
+    function cancelOrder(orderId) {
+      if (!confirm('确定取消这个订单？')) return;
+      const order = DATA.orders.find(o => o.id === orderId);
+      if (order) {
+        order.status = 'cancel';
+        if (order.companionId) {
+          const comp = DATA.companions.find(c => c.id === order.companionId);
+          if (comp) comp.status = 'online';
+        }
+        save(DATA);
+      }
+      renderPendingPage();
+      renderOrderPage();
+      updateBadges();
+      updateHeader();
+    }
+
+    // ====== 陪玩师管理 ======
+    function renderCompanionsPage() {
+      document.getElementById('companionList').innerHTML = DATA.companions.map(c => `
+        <div class="companion-item">
+          <div class="comp-avatar" style="background:${c.status==='online'?'#D4EDDA':'#FFF3CD'};">🎮</div>
+          <div class="comp-info">
+            <div class="comp-name">${c.name} <span style="font-size:10px;color:${c.status==='online'?'var(--success)':'var(--warning)'};">●${c.status==='online'?'在线':'忙碌'}</span></div>
+            <div class="comp-games">${c.games.map(g=>GAMES.find(gg=>gg.id===g)?.icon).join(' ')} ⭐${c.rating} · ${c.totalOrders}单 · 累计¥${c.earnings.toLocaleString()}</div>
+          </div>
+          <button class="btn btn-sm" style="background:#F8D7DA;color:#721C24;" onclick="removeCompanion(${c.id})">删除</button>
+        </div>
+      `).join('');
+
+      document.getElementById('compEmpty').style.display = DATA.companions.length ? 'none' : 'block';
+      document.getElementById('statComps').textContent = DATA.companions.length;
+    }
+
+    function showAddCompanionModal() {
+      const modal = document.createElement('div');
+      modal.className = 'modal-overlay';
+      modal.innerHTML = `
+        <div class="modal">
+          <div class="modal-title">➕ 添加陪玩师</div>
+          <div class="form-group">
+            <label class="form-label">昵称</label>
+            <input class="form-input" id="compName" placeholder="陪玩师昵称">
+          </div>
+          <div class="form-group">
+            <label class="form-label">擅长游戏</label>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;" id="compGames">
+              ${GAMES.map(g => `
+                <label style="padding:6px 12px;border:1px solid var(--border);border-radius:16px;font-size:12px;cursor:pointer;">
+                  <input type="checkbox" value="${g.id}" style="display:none;"> ${g.icon} ${g.name}
+                </label>
+              `).join('')}
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">联系方式</label>
+            <input class="form-input" id="compPhone" placeholder="手机号或微信号">
+          </div>
+          <div class="btn-row gap-8">
+            <button class="btn btn-sm" style="flex:1;background:#E2E3E5;" onclick="this.closest('.modal-overlay').remove()">取消</button>
+            <button class="btn btn-sm btn-primary" style="flex:1;" onclick="addCompanion()">✅ 添加</button>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(modal);
+      modal.addEventListener('click', e => { if (e.target === modal) modal.remove(); });
+    }
+
+    function addCompanion() {
+      const name = document.getElementById('compName').value.trim();
+      const phone = document.getElementById('compPhone').value.trim();
+      const gameCheckboxes = document.querySelectorAll('#compGames input:checked');
+      const games = Array.from(gameCheckboxes).map(cb => cb.value);
+
+      if (!name) return showToast('⚠️ 请填写昵称');
+      if (!games.length) return showToast('⚠️ 请选择至少一个游戏');
+
+      DATA.companions.push({
+        id: DATA.nextId++,
+        name,
+        games,
+        rating: 5.0,
+        totalOrders: 0,
+        earnings: 0,
+        phone: phone || '未填写',
+        status: 'online',
+      });
+      save(DATA);
+
+      document.querySelector('.modal-overlay')?.remove();
+      showToast('✅ 陪玩师已添加');
+      renderCompanionsPage();
+      updateHeader();
+    }
+
+    function removeCompanion(id) {
+      if (!confirm('确定删除？')) return;
+      DATA.companions = DATA.companions.filter(c => c.id !== id);
+      save(DATA);
+      renderCompanionsPage();
+      updateHeader();
+    }
+
+    // ====== 收益仪表盘 ======
+    function renderDashboard() {
+      const today = new Date().toISOString().split('T')[0];
+      const now = new Date();
+      const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split('T')[0];
+
+      const todayDone = DATA.orders.filter(o => o.date === today && o.status === 'done');
+      const monthDone = DATA.orders.filter(o => o.date >= monthStart && o.status === 'done');
+      const allDone = DATA.orders.filter(o => o.status === 'done');
+
+      const todayRevenue = todayDone.reduce((s, o) => s + o.yourCut, 0);
+      const monthRevenue = monthDone.reduce((s, o) => s + o.yourCut, 0);
+      const totalRevenue = allDone.reduce((s, o) => s + o.yourCut, 0);
+
+      document.getElementById('statToday').textContent = '¥' + todayRevenue.toLocaleString();
+      document.getElementById('statMonth').textContent = '¥' + monthRevenue.toLocaleString();
+      document.getElementById('statTotal').textContent = '¥' + totalRevenue.toLocaleString();
+      document.getElementById('statOrders').textContent = todayDone.length;
+      document.getElementById('statComps').textContent = DATA.companions.length;
+      document.getElementById('statAvg').textContent = todayDone.length ? '¥' + Math.round(todayRevenue / todayDone.length) : '¥0';
+
+      document.getElementById('recentOrders').innerHTML = allDone.slice(0, 10).map(o => renderOrderItem(o)).join('');
+      document.getElementById('recentEmpty').style.display = allDone.length ? 'none' : 'block';
+
+      updateHeader();
+    }
+
+    // ====== 辅助 ======
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.style.display = 'block';
+      clearTimeout(t._t);
+      t._t = setTimeout(() => t.style.display = 'none', 2000);
+    }
+
+    function updateBadges() {
+      const pending = DATA.orders.filter(o => o.status === 'pending').length;
+      document.getElementById('pendingBadge').textContent = pending;
+      document.getElementById('pendingBadge').style.display = pending ? 'inline' : 'none';
+    }
+
+    function updateHeader() {
+      const online = DATA.companions.filter(c => c.status === 'online').length;
+      const pending = DATA.orders.filter(o => o.status === 'pending').length;
+      const today = new Date().toISOString().split('T')[0];
+      const todayDone = DATA.orders.filter(o => o.date === today && o.status === 'done');
+      const todayRev = todayDone.reduce((s, o) => s + o.yourCut, 0);
+      document.getElementById('headerSub').textContent =
+        `在线陪玩 ${online}人 · 待派单 ${pending}单 · 今日赚 ¥${todayRev}`;
+    }
+
+    function resetAll() {
+      if (!confirm('确定清空所有数据？不可恢复！')) return;
+      DATA = { orders: [], companions: [], nextId: 100 };
+      save(DATA);
+      showToast('🔄 数据已重置');
+      renderDashboard();
+      renderOrderPage();
+      renderPendingPage();
+      renderCompanionsPage();
+      updateBadges();
+      updateHeader();
+    }
+
+    // ====== 初始化 ======
+    renderOrderPage();
+    renderPendingPage();
+    renderCompanionsPage();
+    renderDashboard();
+    updateBadges();
+    updateHeader();
+  </script>
+</body>
+</html>
